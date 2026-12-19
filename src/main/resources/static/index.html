@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Community Blood Donor Registry &amp; Emergency Request System</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div id="webglFallback" class="webgl-fallback" hidden aria-hidden="true"></div>
+
+  <!-- Cinematic 3D App Startup Intro -->
+  <div id="startupIntro" class="startup-intro" role="dialog" aria-label="Application startup intro">
+    <button id="skipIntroBtn" type="button" class="skip-intro-btn" data-i18n="skipIntro">Skip Intro &rarr;</button>
+    <div class="intro-stage">
+      <div class="intro-glow" aria-hidden="true"></div>
+      <canvas id="intro3d" aria-hidden="true"></canvas>
+      <div class="intro-brand">
+        <h2 id="introTitle" class="intro-title">LIFELINK</h2>
+        <svg class="intro-ecg" viewBox="0 0 320 44" fill="none" aria-hidden="true">
+          <path id="introEcgPath" d="M0 24 H95 L112 24 L124 8 L138 38 L152 4 L166 34 L178 24 H320" stroke="#ff1e38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p id="introTagline" class="intro-tagline" data-i18n="introTagline">EVERY DROP CONNECTS A LIFE</p>
+      </div>
+    </div>
+    <div class="intro-progress-wrap">
+      <div id="loaderBar" class="intro-progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Premium Glass Navbar -->
+  <header class="navbar" id="top">
+    <div class="container nav-inner">
+      <a href="#home" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M12 2.2C12 2.2 5 10.1 5 14.8C5 18.8 8.1 22 12 22C15.9 22 19 18.8 19 14.8C19 10.1 12 2.2 12 2.2ZM13 17H11V15H9V13H11V11H13V13H15V15H13V17Z"/>
+          </svg>
+        </span>
+        <span>
+          <strong>LIFELINK</strong>
+          <small data-i18n="brandSub">Medical Donor Network</small>
+        </span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="#home" data-i18n="navHome">HOME</a>
+        <a href="#search" data-i18n="navSearch">FIND DONORS</a>
+        <a href="#banks" data-i18n="navBanks">BLOOD BANKS</a>
+        <a href="#request" data-i18n="navRequest">EMERGENCY REQUEST</a>
+        <a href="#track" data-i18n="navTrack">TRACK REQUEST</a>
+        <a href="/donor-login.html" data-i18n="navDonorLogin">DONOR LOGIN</a>
+        <a href="/hospital-login.html" data-i18n="navHospitalLogin">HOSPITAL LOGIN</a>
+        <button id="guideBtn" type="button" class="motion-btn" data-i18n="navGuide">HOW TO USE</button>
+        <button id="notifBellBtn" type="button" class="notif-bell-btn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifBadge" class="notif-badge" hidden>0</span>
+        </button>
+        <button id="langToggle" type="button" class="lang-btn" aria-label="Switch language">EN ✓ | ಕನ್ನಡ</button>
+        <button id="motionToggle" type="button" class="motion-btn" aria-pressed="false">3D Motion: On</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-layer">
+    <!-- Full-Screen 3D Landing Page (No blurred box behind title) -->
+    <section id="home" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content hero-glass">
+          <span class="badge-pill" data-i18n="heroBadge">3D HEALTHCARE COORDINATION &bull; SPRING BOOT + MYSQL</span>
+          <h1><span data-i18n="heroTitle1">COMMUNITY BLOOD</span> <span data-i18n="heroTitle2">DONOR REGISTRY</span></h1>
+          <p class="hero-lead" data-i18n="heroLead">
+            A next-generation emergency blood coordination platform combining voluntary donor registration, blood group compatibility matching, privacy-protected GPS proximity search, and live hospital request tracking — with no login required for emergency blood requesters.
+          </p>
+          <div class="hero-actions">
+            <a href="/donor-login.html" class="btn btn-primary" data-i18n="heroBtnRegister">DONOR LOGIN / REGISTER</a>
+            <a href="#search" class="btn btn-outline" data-i18n="heroBtnFind">FIND BLOOD</a>
+            <a href="#request" class="btn btn-soft" data-i18n="heroBtnSos">EMERGENCY REQUEST</a>
+          </div>
+
+          <div class="stats-grid" aria-label="Live registry statistics">
+            <div class="stat-item">
+              <strong id="statActiveDonors">0</strong>
+              <span data-i18n="statActive">Active Donors</span>
+            </div>
+            <div class="stat-item">
+              <strong id="statGpsDonors">0</strong>
+              <span data-i18n="statGps">GPS Donors</span>
+            </div>
+            <div class="stat-item">
+              <strong id="statPendingRequests">0</strong>
+              <span data-i18n="statPending">Pending</span>
+            </div>
+            <div class="stat-item stat-critical">
+              <strong id="statCriticalRequests">0</strong>
+              <span data-i18n="statCritical">Critical</span>
+            </div>
+            <div class="stat-item stat-fulfilled">
+              <strong id="statFulfilledRequests">0</strong>
+              <span data-i18n="statFulfilled">Fulfilled</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stage-hint" aria-hidden="true">
+          <div class="hud-tag">
+            <span class="pulse-dot"></span>
+            <span data-i18n="hudScanner">INTERACTIVE 3D ERYTHROCYTE SCANNER</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="alert-strip">
+      <div class="container alert-inner">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p data-i18n="medicalNotice">Medical Notice: For life-threatening emergencies, contact an authorized hospital or blood bank immediately. This platform coordinates communication only.</p>
+      </div>
+    </div>
+
+    <!-- Find Donors Section -->
+    <section id="search" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="searchEyebrow">01 &bull; DONOR DIRECTORY &amp; GPS SCANNER</span>
+          <h2 data-i18n="searchTitle">Find Compatible &amp; Nearby Donors</h2>
+          <p class="muted" data-i18n="searchDesc">Query real MySQL donor records by blood group, village, compatibility, or GPS distance radius.</p>
+        </div>
+
+        <div class="search-panels">
+          <div class="glass-panel search-card">
+            <h3 data-i18n="dirSearchTitle">Directory Search</h3>
+            <div class="directory-grid">
+              <div class="form-group">
+                <label for="searchGroup" data-i18n="lblBloodGroup">Blood Group</label>
+                <select id="searchGroup">
+                  <option value="" data-i18n="optAnyBlood">Any Blood Group</option>
+                  <option value="A+">A+</option><option value="A-">A-</option>
+                  <option value="B+">B+</option><option value="B-">B-</option>
+                  <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                  <option value="O+">O+</option><option value="O-">O-</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="searchVillage" data-i18n="lblVillage">Village / Locality</label>
+                <input id="searchVillage" placeholder="Enter village or area" data-i18n-placeholder="phVillage">
+              </div>
+              <div class="form-group action-align">
+                <button id="searchButton" type="button" class="btn btn-primary" data-i18n="btnSearchDonors">Search Donors</button>
+              </div>
+            </div>
+            <label class="checkbox-row compat-toggle">
+              <input type="checkbox" id="includeCompatible">
+              <span data-i18n="lblCompatible">Include compatible donor blood groups (e.g., O- universal donor)</span>
+            </label>
+          </div>
+
+          <div class="glass-panel search-card">
+            <div class="nearby-top">
+              <h3 data-i18n="nearbyScannerTitle">Nearby GPS Scanner</h3>
+              <button id="useMySearchLocBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="btnUseMyGps">Use My GPS</button>
+            </div>
+
+            <div class="nearby-grid">
+              <div class="form-group">
+                <label for="nearbyLat" data-i18n="lblLatitude">Latitude</label>
+                <input id="nearbyLat" type="number" step="any" min="-90" max="90" placeholder="e.g. 12.9716">
+              </div>
+              <div class="form-group">
+                <label for="nearbyLon" data-i18n="lblLongitude">Longitude</label>
+                <input id="nearbyLon" type="number" step="any" min="-180" max="180" placeholder="e.g. 77.5946">
+              </div>
+              <div class="form-group">
+                <label for="nearbyRadius" data-i18n="lblRadius">Distance Radius</label>
+                <select id="nearbyRadius">
+                  <option value="5" data-i18n="opt5km">Within 5 km</option>
+                  <option value="10" selected data-i18n="opt10km">Within 10 km</option>
+                  <option value="25" data-i18n="opt25km">Within 25 km</option>
+                  <option value="50" data-i18n="opt50km">Within 50 km</option>
+                </select>
+              </div>
+              <div class="form-group action-align">
+                <button id="nearbyButton" type="button" class="btn btn-primary" data-i18n="btnFindNearby">Find Nearby</button>
+              </div>
+            </div>
+
+            <div class="radius-chips" aria-label="Quick distance filters">
+              <span data-i18n="quickRadius">Quick radius:</span>
+              <button type="button" class="chip" data-radius="5">5 km</button>
+              <button type="button" class="chip active" data-radius="10">10 km</button>
+              <button type="button" class="chip" data-radius="25">25 km</button>
+              <button type="button" class="chip" data-radius="50">50 km</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="searchStatus" class="feedback-banner" role="status" aria-live="polite"></div>
+        <div id="donorResults" class="cards-grid">
+          <p class="empty-state" data-i18n="emptyDonorsHint">Search above to load consenting donor cards from MySQL.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nearby Blood Banks & Hospitals Section -->
+    <section id="banks" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="banksEyebrow">02 &bull; NEARBY BLOOD BANKS &amp; HOSPITALS</span>
+          <h2 data-i18n="banksTitle">Nearby Blood Banks &amp; Hospitals</h2>
+          <p class="muted" data-i18n="banksDesc">Locate nearby authorized blood banks and emergency hospitals by city or GPS distance.</p>
+        </div>
+
+        <div class="search-panels">
+          <div class="glass-panel search-card">
+            <div class="nearby-top">
+              <h3 data-i18n="banksSearchTitle">Search Blood Banks &amp; Hospitals</h3>
+              <button id="useMyBankLocBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="btnUseMyGps">Use My GPS</button>
+            </div>
+            <div class="nearby-grid">
+              <div class="form-group">
+                <label for="bankTypeFilter" data-i18n="lblFacilityType">Facility Type</label>
+                <select id="bankTypeFilter">
+                  <option value="" data-i18n="optAllFacilities">All Facilities</option>
+                  <option value="BLOOD_BANK" data-i18n="optBloodBank">Blood Bank</option>
+                  <option value="HOSPITAL" data-i18n="optHospital">Hospital</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="bankCityFilter" data-i18n="lblCityArea">City / Area</label>
+                <input id="bankCityFilter" placeholder="e.g. Bengaluru" data-i18n-placeholder="phCity">
+              </div>
+              <div class="form-group">
+                <label for="bankRadiusFilter" data-i18n="lblRadius">Distance Radius</label>
+                <select id="bankRadiusFilter">
+                  <option value="5" data-i18n="opt5km">Within 5 km</option>
+                  <option value="10" data-i18n="opt10km">Within 10 km</option>
+                  <option value="25" selected data-i18n="opt25km">Within 25 km</option>
+                  <option value="50" data-i18n="opt50km">Within 50 km</option>
+                </select>
+              </div>
+              <div class="form-group action-align">
+                <button id="searchBanksBtn" type="button" class="btn btn-secondary" data-i18n="btnSearchBanks">Search Facilities</button>
+              </div>
+            </div>
+            <div class="nearby-grid">
+              <div class="form-group">
+                <label for="bankSearchLat" data-i18n="lblLatitude">Latitude</label>
+                <input id="bankSearchLat" type="number" step="any" min="-90" max="90" placeholder="e.g. 12.9716">
+              </div>
+              <div class="form-group">
+                <label for="bankSearchLon" data-i18n="lblLongitude">Longitude</label>
+                <input id="bankSearchLon" type="number" step="any" min="-180" max="180" placeholder="e.g. 77.5946">
+              </div>
+              <div class="form-group action-align">
+                <button id="nearbyBanksBtn" type="button" class="btn btn-primary" data-i18n="btnNearbyBanks">Find Nearby Facilities</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bankStatus" class="feedback-banner" role="status" aria-live="polite"></div>
+        <div id="bankResults" class="cards-grid">
+          <p class="empty-state" data-i18n="emptyBanksHint">Search by city or GPS above to view Blood Banks &amp; Hospitals from MySQL.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Emergency Request Section (No Login Required) -->
+    <section id="request" class="section">
+      <div class="container split-layout">
+        <div class="section-info glass-panel info-panel">
+          <span class="eyebrow" data-i18n="reqEyebrow">03 &bull; EMERGENCY BLOOD REQUEST (NO LOGIN REQUIRED)</span>
+          <h2 data-i18n="reqTitle">Submit an Emergency Request</h2>
+          <p class="muted" data-i18n="reqDesc">
+            Need blood urgently? Submit a hospital request directly into MySQL without creating an account. Save your Request ID to track status.
+          </p>
+          <div class="info-box">
+            <strong data-i18n="reqPriorityTitle">Priority Triage Levels</strong>
+            <p data-i18n="reqPriorityDesc">Mark requests as Normal, Urgent, or Critical so hospitals and donors can prioritize life-saving responses.</p>
+          </div>
+        </div>
+
+        <form id="requestForm" class="glass-panel form-card" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reqName"><span data-i18n="lblRequesterName">Requester Name</span> <span class="req">*</span></label>
+              <input id="reqName" name="requesterName" required maxlength="100" placeholder="Patient / coordinator name" data-i18n-placeholder="phRequesterName">
+            </div>
+            <div class="form-group">
+              <label for="reqMobile"><span data-i18n="lblContactNumber">Contact Number</span> <span class="req">*</span></label>
+              <input id="reqMobile" name="contactNumber" required pattern="[0-9+() -]{8,15}" placeholder="e.g. 9876543210" data-i18n-placeholder="phMobile">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reqBloodGroup"><span data-i18n="lblReqBlood">Required Blood Group</span> <span class="req">*</span></label>
+              <select id="reqBloodGroup" name="bloodGroup" required>
+                <option value="" data-i18n="optSelectBlood">Select Blood Group</option>
+                <option value="A+">A+</option><option value="A-">A-</option>
+                <option value="B+">B+</option><option value="B-">B-</option>
+                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                <option value="O+">O+</option><option value="O-">O-</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="reqUrgency"><span data-i18n="lblUrgency">Urgency Level</span> <span class="req">*</span></label>
+              <select id="reqUrgency" name="urgency" required>
+                <option value="NORMAL" data-i18n="optNormal">Normal</option>
+                <option value="URGENT" data-i18n="optUrgent">Urgent</option>
+                <option value="CRITICAL" data-i18n="optCritical">Critical</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reqHospital"><span data-i18n="lblHospitalName">Hospital Name</span> <span class="req">*</span></label>
+              <input id="reqHospital" name="hospitalName" required maxlength="150" placeholder="e.g. City General Hospital" data-i18n-placeholder="phHospitalName">
+            </div>
+            <div class="form-group">
+              <label for="reqLocation"><span data-i18n="lblHospitalLoc">Hospital Location / City</span> <span class="req">*</span></label>
+              <input id="reqLocation" name="location" required maxlength="150" placeholder="e.g. Bengaluru" data-i18n-placeholder="phHospitalLoc">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reqDetails" data-i18n="lblDetails">Additional Details (optional)</label>
+            <textarea id="reqDetails" name="details" rows="3" maxlength="500" placeholder="Units needed, ward details, or preferred call hours" data-i18n-placeholder="phDetails"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="requestSubmitBtn" data-i18n="reqSubmit">
+            SUBMIT EMERGENCY REQUEST
+          </button>
+          <div id="requestMessage" class="feedback-banner" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Track Request Section (No Login Required) -->
+    <section id="track" class="section">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="trackEyebrow">04 &bull; LIVE REQUEST TRACKING</span>
+          <h2 data-i18n="trackTitle">Track Emergency Request Status</h2>
+          <p class="muted" data-i18n="trackDesc">Enter your Request ID to check live progress from MySQL.</p>
+        </div>
+
+        <div class="track-bar glass-panel">
+          <input id="requestId" type="number" min="1" placeholder="Enter Request ID (e.g. 1)" data-i18n-placeholder="phRequestId">
+          <button id="statusButton" type="button" class="btn btn-primary" data-i18n="btnTrack">Track Request</button>
+        </div>
+
+        <div id="statusResult" class="feedback-banner center-banner" role="status" aria-live="polite"></div>
+        <div id="requestResults" class="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- Donation History Section (All Users) -->
+    <section id="history" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="historyEyebrow">05 &bull; DONATION HISTORY &amp; CERTIFICATES</span>
+          <h2 data-i18n="historyTitle">Verified Blood Donation History</h2>
+          <p class="muted" data-i18n="historyDesc">View verified blood donations recorded in MySQL, including donor name, blood group, volume donated (ml), and downloadable appreciation certificates.</p>
+        </div>
+        <button id="loadHistoryBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="btnLoadHistory">Load Donation History</button>
+        <div id="historyStatus" class="feedback-banner" role="status"></div>
+        <div id="historyResults" class="cards-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">LIFELINK &bull; Community Blood Donor Registry</div>
+        <p class="footer-desc" data-i18n="footerDesc">
+          Futuristic 3D Healthcare Platform &mdash; Java 17, Spring Boot 3, MySQL 8, Three.js, GSAP &amp; Blender 3D.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="#home" data-i18n="navHome">HOME</a>
+        <a href="#search" data-i18n="navSearch">FIND DONORS</a>
+        <a href="#banks" data-i18n="navBanks">BLOOD BANKS</a>
+        <a href="#request" data-i18n="navRequest">EMERGENCY REQUEST</a>
+        <a href="/donor-login.html" data-i18n="navDonorLogin">DONOR LOGIN</a>
+        <a href="/hospital-login.html" data-i18n="navHospitalLogin">HOSPITAL LOGIN</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p data-i18n="footerDisclaimer">Coordination tool only. Medical screening, blood compatibility testing, and transfusion decisions belong to authorized healthcare professionals.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/i18n.js"></script>
+  <script type="module" src="/js/notifications.js"></script>
+  <script type="module" src="/js/tutorial.js"></script>
+  <script type="module" src="/js/certificate.js"></script>
+  <script type="module" src="/js/intro.js"></script>
+  <script type="module" src="/js/scene3d.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

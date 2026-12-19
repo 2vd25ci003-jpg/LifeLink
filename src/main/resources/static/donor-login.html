@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donor Login &amp; Registration &bull; LifeLink</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div id="webglFallback" class="webgl-fallback" hidden aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M12 2.2C12 2.2 5 10.1 5 14.8C5 18.8 8.1 22 12 22C15.9 22 19 18.8 19 14.8C19 10.1 12 2.2 12 2.2ZM13 17H11V15H9V13H11V11H13V13H15V15H13V17Z"/>
+          </svg>
+        </span>
+        <span>
+          <strong>LIFELINK</strong>
+          <small data-i18n="brandSub">Medical Donor Network</small>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links" id="navLinks">
+        <a href="/index.html" data-i18n="navHome">HOME</a>
+        <a href="/hospital-login.html" data-i18n="navHospitalLogin">HOSPITAL LOGIN</a>
+        <button id="guideBtn" type="button" class="motion-btn" data-i18n="navGuide">HOW TO USE</button>
+        <button id="notifBellBtn" type="button" class="notif-bell-btn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifBadge" class="notif-badge" hidden>0</span>
+        </button>
+        <button id="langToggle" type="button" class="lang-btn">EN ✓ | ಕನ್ನಡ</button>
+        <button id="motionToggle" type="button" class="motion-btn" aria-pressed="false">3D Motion: On</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-layer section">
+    <div class="container auth-shell">
+      <div class="section-head center">
+        <span class="eyebrow" data-i18n="navDonorPortal">DONOR PORTAL</span>
+        <h1 style="font-size: clamp(26px, 3.5vw, 38px); margin-bottom: 10px;" data-i18n="donorAuthTitle">Donor Login &amp; Registration</h1>
+        <p class="muted" data-i18n="donorAuthSub">Sign in to manage your donor availability, GPS location sharing, and view matching emergency requests.</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="chip active" id="tabDonorLoginBtn" data-i18n="tabLogin">Login</button>
+        <button type="button" class="chip" id="tabDonorRegisterBtn" data-i18n="tabRegister">Register</button>
+        <button type="button" class="chip" id="tabDonorForgotBtn" data-i18n="tabForgot">Forgot Password</button>
+      </div>
+
+      <!-- Donor Login Form -->
+      <form id="donorLoginForm" class="glass-panel form-card auth-card" novalidate>
+        <div class="form-group">
+          <label for="donorLoginId" data-i18n="lblLoginId">Mobile Number or Email</label>
+          <input id="donorLoginId" name="identifier" required placeholder="Enter registered mobile or email" data-i18n-placeholder="phLoginId">
+        </div>
+        <div class="form-group">
+          <label for="donorLoginPass" data-i18n="lblPassword">Password</label>
+          <input id="donorLoginPass" name="password" type="password" required minlength="4" placeholder="Enter password (min 4 chars)" data-i18n-placeholder="phPassword">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="donorLoginSubmit" data-i18n="btnDonorLogin">LOGIN TO DONOR PORTAL</button>
+        <div id="donorLoginMsg" class="feedback-banner" role="status"></div>
+      </form>
+
+      <!-- Donor Register Form -->
+      <form id="donorRegForm" class="glass-panel form-card auth-card" hidden novalidate>
+        <div class="form-group">
+          <label for="regFullName"><span data-i18n="lblFullName">Full Name</span> <span class="req">*</span></label>
+          <input id="regFullName" name="fullName" required maxlength="100" placeholder="Enter your full name" data-i18n-placeholder="phFullName">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regMobile"><span data-i18n="lblContactNumber">Contact Number</span> <span class="req">*</span></label>
+            <input id="regMobile" name="mobile" required pattern="[0-9+() -]{8,15}" placeholder="e.g. 9876543210" data-i18n-placeholder="phMobile">
+          </div>
+          <div class="form-group">
+            <label for="regBloodGroup"><span data-i18n="lblBloodGroup">Blood Group</span> <span class="req">*</span></label>
+            <select id="regBloodGroup" name="bloodGroup" required>
+              <option value="" data-i18n="optSelectBlood">Select Blood Group</option>
+              <option value="A+">A+</option><option value="A-">A-</option>
+              <option value="B+">B+</option><option value="B-">B-</option>
+              <option value="AB+">AB+</option><option value="AB-">AB-</option>
+              <option value="O+">O+</option><option value="O-">O-</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regVillage"><span data-i18n="lblVillage">Village / Locality</span> <span class="req">*</span></label>
+            <input id="regVillage" name="village" required maxlength="100" placeholder="Enter village or area" data-i18n-placeholder="phVillage">
+          </div>
+          <div class="form-group">
+            <label for="regEmail" data-i18n="lblEmailOpt">Email Address (optional)</label>
+            <input id="regEmail" name="email" type="email" maxlength="100" placeholder="you@example.com" data-i18n-placeholder="phEmail">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="regPass"><span data-i18n="lblPassword">Password</span> <span class="req">*</span></label>
+          <input id="regPass" name="password" type="password" required minlength="4" maxlength="64" placeholder="Enter password (min 4 chars)" data-i18n-placeholder="phPassword">
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" name="consentToContact" required>
+          <span data-i18n="lblConsentContact">I consent to be contacted regarding voluntary blood donation requests.</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="shareLocation" id="regShareLocation">
+          <span data-i18n="lblConsentGps">Allow GPS location sharing for nearby emergency searches (exact coordinates stay private).</span>
+        </label>
+
+        <div id="regLocationFields" class="gps-box" hidden>
+          <div class="gps-header">
+            <span>GPS</span>
+            <button type="button" id="regDetectGpsBtn" class="btn btn-secondary btn-sm" data-i18n="btnUseCurrentGps">Use My Current GPS Location</button>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regLat" data-i18n="lblLatitude">Latitude</label>
+              <input id="regLat" name="latitude" type="number" step="any" min="-90" max="90">
+            </div>
+            <div class="form-group">
+              <label for="regLon" data-i18n="lblLongitude">Longitude</label>
+              <input id="regLon" name="longitude" type="number" step="any" min="-180" max="180">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="donorRegSubmit" data-i18n="btnDonorRegister">REGISTER &amp; OPEN DONOR PORTAL</button>
+        <div id="donorRegMsg" class="feedback-banner" role="status"></div>
+      </form>
+
+      <!-- Donor Forgot Password Form -->
+      <form id="donorForgotForm" class="glass-panel form-card auth-card" hidden novalidate>
+        <div class="form-group">
+          <label for="dfId" data-i18n="lblLoginId">Mobile Number or Email</label>
+          <input id="dfId" name="identifier" required placeholder="Enter registered mobile or email" data-i18n-placeholder="phLoginId">
+        </div>
+        <div class="form-group">
+          <label for="dfVerify" data-i18n="lblVerifyVillage">Registered Village (for verification)</label>
+          <input id="dfVerify" name="verification" required placeholder="Enter your registered village" data-i18n-placeholder="phVerifyVillage">
+        </div>
+        <div class="form-group">
+          <label for="dfNewPass" data-i18n="lblNewPassword">New Password</label>
+          <input id="dfNewPass" name="newPassword" type="password" required minlength="4" maxlength="64" placeholder="Enter password (min 4 chars)" data-i18n-placeholder="phPassword">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="btnResetPassword">RESET PASSWORD</button>
+        <div id="donorForgotMsg" class="feedback-banner" role="status"></div>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="/js/i18n.js"></script>
+  <script type="module" src="/js/notifications.js"></script>
+  <script type="module" src="/js/tutorial.js"></script>
+  <script type="module" src="/js/scene3d.js"></script>
+  <script type="module" src="/js/donor-portal.js"></script>
+</body>
+</html>

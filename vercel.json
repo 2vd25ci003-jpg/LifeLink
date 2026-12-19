@@ -1,0 +1,10 @@
+{
+  "buildCommand": "mkdir -p dist && cp -r src/main/resources/static/* dist/ && cp -r public/* dist/",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://YOUR-RAILWAY-BACKEND-URL.up.railway.app/api/:path*"
+    }
+  ]
+}

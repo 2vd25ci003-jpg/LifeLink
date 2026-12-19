@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital &amp; Blood Bank Login &bull; LifeLink</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div id="webglFallback" class="webgl-fallback" hidden aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M12 2.2C12 2.2 5 10.1 5 14.8C5 18.8 8.1 22 12 22C15.9 22 19 18.8 19 14.8C19 10.1 12 2.2 12 2.2ZM13 17H11V15H9V13H11V11H13V13H15V15H13V17Z"/>
+          </svg>
+        </span>
+        <span>
+          <strong>LIFELINK</strong>
+          <small data-i18n="brandSub">Medical Donor Network</small>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links" id="navLinks">
+        <a href="/index.html" data-i18n="navHome">HOME</a>
+        <a href="/donor-login.html" data-i18n="navDonorLogin">DONOR LOGIN</a>
+        <button id="guideBtn" type="button" class="motion-btn" data-i18n="navGuide">HOW TO USE</button>
+        <button id="notifBellBtn" type="button" class="notif-bell-btn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifBadge" class="notif-badge" hidden>0</span>
+        </button>
+        <button id="langToggle" type="button" class="lang-btn">EN ✓ | ಕನ್ನಡ</button>
+        <button id="motionToggle" type="button" class="motion-btn" aria-pressed="false">3D Motion: On</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-layer section">
+    <div class="container auth-shell">
+      <div class="section-head center">
+        <span class="eyebrow" data-i18n="navHospitalPortal">HOSPITAL PORTAL</span>
+        <h1 style="font-size: clamp(26px, 3.5vw, 38px); margin-bottom: 10px;" data-i18n="hospAuthTitle">Hospital &amp; Blood Bank Login</h1>
+        <p class="muted" data-i18n="hospAuthSub">Sign in to manage emergency blood requests, search compatible nearby donors, and coordinate donations.</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="chip active" id="tabHospLoginBtn" data-i18n="tabLogin">Login</button>
+        <button type="button" class="chip" id="tabHospRegisterBtn" data-i18n="tabRegister">Register</button>
+        <button type="button" class="chip" id="tabHospForgotBtn" data-i18n="tabForgot">Forgot Password</button>
+      </div>
+
+      <!-- Hospital Login -->
+      <form id="hospLoginForm" class="glass-panel form-card auth-card" novalidate>
+        <div class="form-group">
+          <label for="hospLoginId" data-i18n="lblEmailReq">Official Email</label>
+          <input id="hospLoginId" name="identifier" required placeholder="hospital@example.com" data-i18n-placeholder="phEmail">
+        </div>
+        <div class="form-group">
+          <label for="hospLoginPass" data-i18n="lblPassword">Password</label>
+          <input id="hospLoginPass" name="password" type="password" required minlength="4" placeholder="Enter password (min 4 chars)" data-i18n-placeholder="phPassword">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="btnHospLogin">LOGIN TO HOSPITAL PORTAL</button>
+        <div id="hospLoginMsg" class="feedback-banner" role="status"></div>
+      </form>
+
+      <!-- Hospital Register -->
+      <form id="hospRegForm" class="glass-panel form-card auth-card" hidden novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="hName"><span data-i18n="lblFacilityName">Hospital / Blood Bank Name</span> <span class="req">*</span></label>
+            <input id="hName" name="name" required maxlength="150" placeholder="e.g. Victoria Hospital Blood Bank" data-i18n-placeholder="phFacilityName">
+          </div>
+          <div class="form-group">
+            <label for="hType"><span data-i18n="lblFacilityType">Facility Type</span> <span class="req">*</span></label>
+            <select id="hType" name="facilityType" required>
+              <option value="BLOOD_BANK" data-i18n="optBloodBank">Blood Bank</option>
+              <option value="HOSPITAL" data-i18n="optHospital">Hospital</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="hCity"><span data-i18n="lblCityArea">City / Area</span> <span class="req">*</span></label>
+            <input id="hCity" name="city" required maxlength="100" placeholder="e.g. Bengaluru" data-i18n-placeholder="phCity">
+          </div>
+          <div class="form-group">
+            <label for="hPhone"><span data-i18n="lblPhone">Phone Number</span> <span class="req">*</span></label>
+            <input id="hPhone" name="phone" required pattern="[0-9+() -]{7,20}" placeholder="e.g. 08026701150" data-i18n-placeholder="phPhone">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="hAddress"><span data-i18n="lblAddress">Full Address</span> <span class="req">*</span></label>
+          <input id="hAddress" name="address" required maxlength="250" placeholder="Street, area, landmark" data-i18n-placeholder="phAddress">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="hEmail"><span data-i18n="lblEmailReq">Official Email</span> <span class="req">*</span></label>
+            <input id="hEmail" name="email" type="email" required maxlength="100" placeholder="you@example.com" data-i18n-placeholder="phEmail">
+          </div>
+          <div class="form-group">
+            <label for="hPass"><span data-i18n="lblPassword">Password</span> <span class="req">*</span></label>
+            <input id="hPass" name="password" type="password" required minlength="4" maxlength="64" placeholder="Enter password (min 4 chars)" data-i18n-placeholder="phPassword">
+          </div>
+        </div>
+        <div class="gps-box">
+          <div class="gps-header">
+            <span>GPS</span>
+            <button type="button" id="hDetectGpsBtn" class="btn btn-secondary btn-sm" data-i18n="btnUseCurrentGps">Use My Current GPS Location</button>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hLat"><span data-i18n="lblLatitude">Latitude</span> <span class="req">*</span></label>
+              <input id="hLat" name="latitude" type="number" step="any" min="-90" max="90" required>
+            </div>
+            <div class="form-group">
+              <label for="hLon"><span data-i18n="lblLongitude">Longitude</span> <span class="req">*</span></label>
+              <input id="hLon" name="longitude" type="number" step="any" min="-180" max="180" required>
+            </div>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" name="available24x7" checked>
+          <span data-i18n="lbl24x7">Open 24x7 for emergency blood support</span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="btnHospRegister">REGISTER &amp; OPEN HOSPITAL PORTAL</button>
+        <div id="hospRegMsg" class="feedback-banner" role="status"></div>
+      </form>
+
+      <!-- Hospital Forgot Password Form -->
+      <form id="hospForgotForm" class="glass-panel form-card auth-card" hidden novalidate>
+        <div class="form-group">
+          <label for="hfId" data-i18n="lblEmailReq">Official Email</label>
+          <input id="hfId" name="identifier" required placeholder="you@example.com" data-i18n-placeholder="phEmail">
+        </div>
+        <div class="form-group">
+          <label for="hfVerify" data-i18n="lblVerifyCityPhone">Registered City or Phone (for verification)</label>
+          <input id="hfVerify" name="verification" required placeholder="Enter registered city or phone" data-i18n-placeholder="phVerifyCityPhone">
+        </div>
+        <div class="form-group">
+          <label for="hfNewPass" data-i18n="lblNewPassword">New Password</label>
+          <input id="hfNewPass" name="newPassword" type="password" required minlength="4" maxlength="64" placeholder="Enter password (min 4 chars)" data-i18n-placeholder="phPassword">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="btnResetPassword">RESET PASSWORD</button>
+        <div id="hospForgotMsg" class="feedback-banner" role="status"></div>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="/js/i18n.js"></script>
+  <script type="module" src="/js/notifications.js"></script>
+  <script type="module" src="/js/tutorial.js"></script>
+  <script type="module" src="/js/scene3d.js"></script>
+  <script type="module" src="/js/hospital-portal.js"></script>
+</body>
+</html>

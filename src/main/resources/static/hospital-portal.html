@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital &amp; Blood Bank Portal &bull; LifeLink</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div id="webglFallback" class="webgl-fallback" hidden aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M12 2.2C12 2.2 5 10.1 5 14.8C5 18.8 8.1 22 12 22C15.9 22 19 18.8 19 14.8C19 10.1 12 2.2 12 2.2ZM13 17H11V15H9V13H11V11H13V13H15V15H13V17Z"/>
+          </svg>
+        </span>
+        <span>
+          <strong>LIFELINK</strong>
+          <small data-i18n="navHospitalPortal">HOSPITAL PORTAL</small>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links" id="navLinks">
+        <a href="/index.html" data-i18n="navHome">HOME</a>
+        <button id="guideBtn" type="button" class="motion-btn" data-i18n="navGuide">HOW TO USE</button>
+        <button id="notifBellBtn" type="button" class="notif-bell-btn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifBadge" class="notif-badge" hidden>0</span>
+        </button>
+        <button id="langToggle" type="button" class="lang-btn">EN ✓ | ಕನ್ನಡ</button>
+        <button id="motionToggle" type="button" class="motion-btn" aria-pressed="false">3D Motion: On</button>
+        <button id="hospLogoutBtn" type="button" class="btn btn-soft btn-sm" data-i18n="btnLogout">LOGOUT</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-layer section" id="hospPortalRoot">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow" data-i18n="navHospitalPortal">HOSPITAL PORTAL</span>
+        <h1 style="font-size: clamp(24px, 3vw, 34px); margin-bottom: 8px;" data-i18n="hospPortalTitle">Hospital &amp; Blood Bank Portal</h1>
+        <p class="muted" data-i18n="hospPortalSub">Coordinate emergency blood requests, update request statuses, assign donors, and search compatible donors.</p>
+      </div>
+
+      <!-- Facility Info Card -->
+      <div class="glass-panel info-panel" style="margin-bottom: 28px;">
+        <div class="card-top">
+          <div>
+            <span class="eyebrow" data-i18n="hospFacilityTitle">Your Registered Facility</span>
+            <h2 id="hpName">-</h2>
+          </div>
+          <span id="hpType" class="blood-pill">-</span>
+        </div>
+        <p class="donor-meta"><span data-i18n="msgCity">City</span>: <strong id="hpCity">-</strong> &bull; <span data-i18n="msgAddress">Address</span>: <strong id="hpAddress">-</strong> &bull; <span data-i18n="msgPhone">Phone</span>: <strong id="hpPhone">-</strong></p>
+        <div style="margin-top: 12px;">
+          <button id="hpDeleteBtn" type="button" class="btn btn-soft btn-sm" data-i18n="btnDeleteFacility">Remove Facility Account</button>
+        </div>
+      </div>
+
+      <!-- Emergency Requests Management -->
+      <div class="glass-panel search-card" style="margin-bottom: 28px;">
+        <div class="nearby-top">
+          <h3 data-i18n="hospReqTitle">Emergency Blood Requests Management</h3>
+          <button id="hpRefreshReqBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="btnRefreshRequests">Refresh Requests</button>
+        </div>
+        <div class="status-filter-row" style="justify-content: flex-start;">
+          <span data-i18n="filterStatus">Filter by status:</span>
+          <button type="button" class="chip hp-status-chip active" data-status="" data-i18n="statusAll">All</button>
+          <button type="button" class="chip hp-status-chip" data-status="PENDING" data-i18n="statusPending">Pending</button>
+          <button type="button" class="chip hp-status-chip" data-status="CONTACTED" data-i18n="statusContacted">Contacted</button>
+          <button type="button" class="chip hp-status-chip" data-status="FULFILLED" data-i18n="statusFulfilled">Fulfilled</button>
+          <button type="button" class="chip hp-status-chip" data-status="CANCELLED" data-i18n="statusCancelled">Cancelled</button>
+        </div>
+        <div id="hpReqBanner" class="feedback-banner" role="status"></div>
+        <div id="hpReqResults" class="cards-grid"></div>
+      </div>
+
+      <!-- Hospital Donor Directory & Details (Auto-loaded like Emergency Requests) -->
+      <div class="glass-panel search-card" id="hpDonorSearchSection">
+        <div class="nearby-top">
+          <h3>Registered Donors Details</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="hpRefreshDonorsBtn" type="button" class="btn btn-secondary btn-sm">Refresh Donors</button>
+            <button id="hpUseGpsBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="btnUseMyGps">Use My GPS</button>
+          </div>
+        </div>
+        <div class="nearby-grid">
+          <div class="form-group">
+            <label for="hpBloodGroup" data-i18n="lblBloodGroup">Blood Group</label>
+            <select id="hpBloodGroup">
+              <option value="" data-i18n="optAnyBlood">Any Blood Group</option>
+              <option value="A+">A+</option><option value="A-">A-</option>
+              <option value="B+">B+</option><option value="B-">B-</option>
+              <option value="AB+">AB+</option><option value="AB-">AB-</option>
+              <option value="O+">O+</option><option value="O-">O-</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="hpVillage" data-i18n="lblVillage">Village / Locality</label>
+            <input id="hpVillage" placeholder="Enter village or area" data-i18n-placeholder="phVillage">
+          </div>
+          <div class="form-group">
+            <label for="hpLat" data-i18n="lblLatitude">Latitude</label>
+            <input id="hpLat" type="number" step="any" min="-90" max="90">
+          </div>
+          <div class="form-group">
+            <label for="hpLon" data-i18n="lblLongitude">Longitude</label>
+            <input id="hpLon" type="number" step="any" min="-180" max="180">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <select id="hpRadius" style="width:auto;">
+            <option value="5" data-i18n="opt5km">Within 5 km</option>
+            <option value="10" data-i18n="opt10km">Within 10 km</option>
+            <option value="25" selected data-i18n="opt25km">Within 25 km</option>
+            <option value="50" data-i18n="opt50km">Within 50 km</option>
+          </select>
+          <button id="hpFindNearbyDonorsBtn" type="button" class="btn btn-primary" data-i18n="btnFindNearby">Find Nearby</button>
+          <button id="hpFindAllDonorsBtn" type="button" class="btn btn-outline" data-i18n="btnSearchDonors">Search Donors</button>
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="hpCompat" checked>
+            <span data-i18n="lblCompatible">Include compatible donor blood groups</span>
+          </label>
+        </div>
+        <div id="hpDonorBanner" class="feedback-banner" role="status"></div>
+        <div id="hpDonorResults" class="cards-grid"></div>
+      </div>
+
+      <!-- Record Blood Donation & View History -->
+      <div class="split-layout" style="margin-top: 28px;">
+        <form id="hpDonationForm" class="glass-panel form-card" novalidate>
+          <h3 style="margin-bottom: 14px;" data-i18n="recordDonationTitle">Record Completed Blood Donation</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hdDonorId" data-i18n="lblDonorIdOpt">Donor ID (optional)</label>
+              <input id="hdDonorId" name="donorId" type="number" min="1" placeholder="e.g. 1">
+            </div>
+            <div class="form-group">
+              <label for="hdDonorName"><span data-i18n="lblFullName">Full Name</span> <span class="req">*</span></label>
+              <input id="hdDonorName" name="donorName" required maxlength="100">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hdBloodGroup"><span data-i18n="lblBloodGroup">Blood Group</span> <span class="req">*</span></label>
+              <select id="hdBloodGroup" name="bloodGroup" required>
+                <option value="A+">A+</option><option value="A-">A-</option>
+                <option value="B+">B+</option><option value="B-">B-</option>
+                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                <option value="O+">O+</option><option value="O-">O-</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="hdUnits"><span data-i18n="lblUnitsMl">Blood Volume (ml)</span> <span class="req">*</span></label>
+              <input id="hdUnits" name="unitsMl" type="number" min="100" max="1000" value="350" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hdDate" data-i18n="lblDonationDate">Donation Date</label>
+              <input id="hdDate" name="donationDate" type="date">
+            </div>
+            <div class="form-group">
+              <label for="hdNotes" data-i18n="lblDetails">Additional Details (optional)</label>
+              <input id="hdNotes" name="notes" maxlength="300">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="btnRecordDonation">Record Donation &amp; Generate Certificate</button>
+          <div id="hdFormMsg" class="feedback-banner" role="status"></div>
+        </form>
+
+        <div class="glass-panel search-card">
+          <div class="nearby-top">
+            <h3 data-i18n="historyTitle">Verified Blood Donation History</h3>
+            <button id="hpRefreshHistBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="btnLoadHistory">Load Donation History</button>
+          </div>
+          <div id="hpHistoryResults" class="cards-grid" style="grid-template-columns: 1fr;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/js/i18n.js"></script>
+  <script type="module" src="/js/notifications.js"></script>
+  <script type="module" src="/js/tutorial.js"></script>
+  <script type="module" src="/js/certificate.js"></script>
+  <script type="module" src="/js/scene3d.js"></script>
+  <script type="module" src="/js/hospital-portal.js"></script>
+</body>
+</html>
